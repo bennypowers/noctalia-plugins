@@ -12,13 +12,13 @@ codes human-readable and pleasant to use.
   - Sliders: brightness, contrast, volume (committed on release), each as a
     label + value row with the slider on the right; the mute switch sits at
     the end of the volume row
-  - Select rows: colour preset, display mode, input source (switching away
+  - Segmented rows: colour preset, display mode, input source (switching away
     from the current input asks for a confirm first — it blanks the screen)
   - **PIP/PBP section** with settings-style rows (label + helper text on the
-    left, control on the right): a *Picture-By-Picture* row (Off plus the
-    five ratios as chips — Off is a chip, not a header switch) and a
-    *Picture-In-Picture* row (2×2 chips, with a glyph where the Tabler set
-    has a real PIP icon), plus sub-window input, a **Video Swap** switch, and an
+    left, segmented control on the right): a *Picture-By-Picture* row (Off
+    plus the five ratios — Off is a segment, not a header switch) and a
+    *Picture-In-Picture* row (glyph where the Tabler set has a real PIP icon,
+    label otherwise), plus sub-window input, a **Video Swap** switch, and an
     experimental **KVM USB switch** with a helper label showing which output
     (USB-C / Thunderbolt) the keyboard/mouse are routed to
 
@@ -43,7 +43,7 @@ The firmware advertises ten `0xE9` values. `0x24` (PBP 50/50) and `0x27`
 (rabfulton/Dell_U4025QW_Controller); the remaining ratios (`0x28` 80/20,
 `0x29` 25/75, `0x2A` 75/25) and `0x21` (PIP top-right, small) were confirmed by
 the user watching the screen. All six ratios plus the PIP positions are offered
-as chip grids. The remaining advertised PIP codes (`0x22`/`0x01`/`0x02`) were
+as segmented rows. The remaining advertised PIP codes (`0x22`/`0x01`/`0x02`) were
 refused on first probe but the same session's ratio refusals later turned out
 to be transient, so they are offered as *assumed* PIP bottom-right /
 bottom-left / top-left small (tooltip-marked); the large PIP variants have no
@@ -93,6 +93,6 @@ tracks what the firmware actually applied.
 - PBP disables HDR and VRR/DRR on this monitor, and entering/leaving PBP drops
   DDC for a few seconds; the next poll recovers.
 - All split ratios and the top-right PIP are user-confirmed. The other three
-  PIP chips (`0x22`/`0x01`/`0x02`) carry *assumed* BR/BL/TL-small labels —
+  PIP segments (`0x22`/`0x01`/`0x02`) carry *assumed* BR/BL/TL-small labels —
   click them and watch the screen to confirm or correct (see `RESEARCH.md`
   open question 1).

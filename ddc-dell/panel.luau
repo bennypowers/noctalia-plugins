@@ -118,73 +118,40 @@ local function loadMonitorName()
   end)
 end
 
--- Chip grids for the PIP/PBP layouts: the OSD offers a whole family of
--- modes and the user should see them all at once. `columns` defaults to 2;
--- pass #options for a single row (the six PBP chips). The grid takes the
--- wider share of its settings row.
-local function chipGrid(options, current, onPick, columns)
-  local cols = columns or 2
-  local rows = {}
-  for first = 1, #options, cols do
-    local cells = {}
-    local last = math.min(first + cols - 1, #options)
-    for index = first, last do
-      local option = options[index]
-      local props = {
-        key = "pbp-" .. string.format("%02X", option.value),
-        text = option.label,
-        variant = "default",
-        controlSize = "sm",
-        flexGrow = 1,
-        selected = current == option.value,
-        enabled = not busy,
-        tooltip = option.tooltip,
-        onClick = (function(value)
-          return function()
-            onPick(value)
-          end
-        end)(option.value),
-      }
-      if option.glyph then
-        props.glyph = option.glyph
-      end
-      cells[#cells + 1] = ui.button(props)
-    end
-    rows[#rows + 1] = ui.row({ gap = 6, justify = "start" }, cells)
-  end
-  return ui.column({ gap = 6, flexGrow = 2 }, rows)
-end
-
-local function labelsOf(options)
+-- Segments for a ui.segmented row. The host renders `label or value`
+-- (next to the glyph when one is set), so every segment must carry a label
+-- or its raw hex code shows. Segment values are the option hex codes, so
+-- the pick resolves whether the host reports the value or a 0-based index
+-- (the ui.select convention).
+local function segmentOptions(options)
   local out = {}
   for index, option in ipairs(options) do
-    out[index] = option.label
+    local segment = {
+      label = option.label or option.tooltip,
+      value = string.format("%02X", option.value),
+    }
+    if option.glyph then
+      segment.glyph = option.glyph
+    end
+    out[index] = segment
   end
   return out
 end
 
--- Settings-style select row: label + helper on the left, the select on
--- the right. ui.select reports a 0-based index string.
-local function selectSettingRow(key, label, help, options, value, onSelect, enabled)
-  return ui.row({ justify = "space_between", align = "start", gap = 12 }, {
-    ui.column({ gap = 2, flexGrow = 1 }, {
-      ui.label({ text = label, fontSize = 14, fontWeight = "bold" }),
-      ui.label({ text = help, fontSize = 12, color = "on_surface_variant" }),
-    }),
-    ui.select({
-      key = "select-" .. key,
-      options = labelsOf(options),
-      selectedIndex = model.indexFor(options, value) or 0,
-      width = 160,
-      enabled = not busy and enabled ~= false,
-      onChange = function(indexStr)
-        local option = options[tonumber(indexStr) + 1]
-        if option then
-          onSelect(option.value)
-        end
-      end,
-    }),
-  })
+local function segmentValue(arg, options)
+  if type(arg) ~= "string" then
+    return nil
+  end
+  for _, option in ipairs(options) do
+    if arg == string.format("%02X", option.value) then
+      return option.value
+    end
+  end
+  local index = tonumber(arg)
+  if index and index >= 0 and options[index + 1] then
+    return options[index + 1].value
+  end
+  return nil
 end
 
 -- Builds the whole panel top-to-bottom in visual order; every row is
@@ -370,40 +337,76 @@ function render()
 
   -- Colour preset
   if s.preset >= 0 then
-    children[#children + 1] = selectSettingRow("preset", noctalia.tr("panel.preset"), noctalia.tr("panel.preset_help"), model.presets, s.preset, function(value)
-      if value == s.preset then
-        return
-      end
-      s.preset = value
-      render()
-      write("14", value, noctalia.tr("panel.preset"))
-    end)
+    children[#children + 1] = ui.row({ justify = "space_between", align = "start", gap = 12 }, {
+      ui.column({ gap = 2, flexGrow = 1 }, {
+        ui.label({ text = noctalia.tr("panel.preset"), fontSize = 14, fontWeight = "bold" }),
+        ui.label({ text = noctalia.tr("panel.preset_help"), fontSize = 12, color = "on_surface_variant" }),
+      }),
+      ui.segmented({
+        key = "segmented-preset",
+        options = segmentOptions(model.presets),
+        selectedIndex = model.indexFor(model.presets, s.preset) or 0,
+        enabled = not busy,
+        onChange = function(arg)
+          local value = segmentValue(arg, model.presets)
+          if value and value ~= s.preset then
+            s.preset = value
+            render()
+            write("14", value, noctalia.tr("panel.preset"))
+          end
+        end,
+      }),
+    })
   end
 
   -- Display mode
   if s.mode >= 0 then
-    children[#children + 1] = selectSettingRow("mode", noctalia.tr("panel.mode"), noctalia.tr("panel.mode_help"), model.modes, s.mode, function(value)
-      if value == s.mode then
-        return
-      end
-      s.mode = value
-      render()
-      write("DC", value, noctalia.tr("panel.mode"))
-    end)
+    children[#children + 1] = ui.row({ justify = "space_between", align = "start", gap = 12 }, {
+      ui.column({ gap = 2, flexGrow = 1 }, {
+        ui.label({ text = noctalia.tr("panel.mode"), fontSize = 14, fontWeight = "bold" }),
+        ui.label({ text = noctalia.tr("panel.mode_help"), fontSize = 12, color = "on_surface_variant" }),
+      }),
+      ui.segmented({
+        key = "segmented-mode",
+        options = segmentOptions(model.modes),
+        selectedIndex = model.indexFor(model.modes, s.mode) or 0,
+        enabled = not busy,
+        onChange = function(arg)
+          local value = segmentValue(arg, model.modes)
+          if value and value ~= s.mode then
+            s.mode = value
+            render()
+            write("DC", value, noctalia.tr("panel.mode"))
+          end
+        end,
+      }),
+    })
   end
 
   -- Input source (switching away from the current input asks for a confirm
   -- first — it blanks the screen)
   if s.input >= 0 then
-    -- The select row stays visible while a switch is pending (it still
+    -- The segmented row stays visible while a switch is pending (it still
     -- shows the active input); the confirm block appears beneath it.
-    children[#children + 1] = selectSettingRow("input", noctalia.tr("panel.input"), noctalia.tr("panel.input_help"), model.inputs, s.input, function(value)
-      if value == s.input then
-        return
-      end
-      pendingInput = value
-      render()
-    end)
+    children[#children + 1] = ui.row({ justify = "space_between", align = "start", gap = 12 }, {
+      ui.column({ gap = 2, flexGrow = 1 }, {
+        ui.label({ text = noctalia.tr("panel.input"), fontSize = 14, fontWeight = "bold" }),
+        ui.label({ text = noctalia.tr("panel.input_help"), fontSize = 12, color = "on_surface_variant" }),
+      }),
+      ui.segmented({
+        key = "segmented-input",
+        options = segmentOptions(model.inputs),
+        selectedIndex = model.indexFor(model.inputs, s.input) or 0,
+        enabled = not busy,
+        onChange = function(arg)
+          local value = segmentValue(arg, model.inputs)
+          if value and value ~= s.input then
+            pendingInput = value
+            render()
+          end
+        end,
+      }),
+    })
     if pendingInput ~= nil then
       children[#children + 1] = ui.column({
         gap = 6,
@@ -444,43 +447,63 @@ function render()
 
   children[#children + 1] = ui.separator({})
 
-  -- No on/off toggle in the header: Off is a chip in the PBP row, so the
-  -- whole section is driven by the chip grids and the sub-controls below.
+  -- No on/off toggle in the header: Off is a segment in the PBP row, so
+  -- the whole section is driven by the segmented rows and the sub-controls
+  -- below.
   children[#children + 1] = ui.label({
     text = noctalia.tr("panel.pip_pbp"),
     fontSize = 14,
     fontWeight = "bold",
   })
 
-  -- Layout pick shared by the two grids: layout changes re-hotplug the
-  -- monitor and drop DDC briefly, so no immediate re-read; the poll
-  -- recovers it.
-  local function pickLayout(value)
-    if value == s.pbp then
-      return
-    end
-    s.pbp = value
-    pendingInput = nil
-    render()
-    write("E9", value, noctalia.tr("panel.write_failed"), false)
-  end
-
-  -- Picture-By-Picture layout (six chips across in a single row)
+  -- Picture-By-Picture layout
   children[#children + 1] = ui.row({ justify = "space_between", align = "start", gap = 12 }, {
     ui.column({ gap = 2, flexGrow = 1 }, {
       ui.label({ text = noctalia.tr("panel.pbp_title"), fontSize = 14, fontWeight = "bold" }),
       ui.label({ text = noctalia.tr("panel.pbp_help"), fontSize = 12, color = "on_surface_variant" }),
     }),
-    chipGrid(model.pbpOptions, s.pbp, pickLayout, #model.pbpOptions),
+    ui.segmented({
+      key = "segmented-pbp",
+      options = segmentOptions(model.pbpOptions),
+      selectedIndex = model.indexFor(model.pbpOptions, s.pbp) or 0,
+      enabled = not busy,
+      onChange = function(arg)
+        local value = segmentValue(arg, model.pbpOptions)
+        if value and value ~= s.pbp then
+          s.pbp = value
+          pendingInput = nil
+          render()
+          -- Layout changes re-hotplug the monitor and drop DDC briefly;
+          -- the poll recovers it.
+          write("E9", value, noctalia.tr("panel.write_failed"), false)
+        end
+      end,
+    }),
   })
 
-  -- Picture-In-Picture position (2x2)
+  -- Picture-In-Picture position
   children[#children + 1] = ui.row({ justify = "space_between", align = "start", gap = 12 }, {
     ui.column({ gap = 2, flexGrow = 1 }, {
       ui.label({ text = noctalia.tr("panel.pip_title"), fontSize = 14, fontWeight = "bold" }),
       ui.label({ text = noctalia.tr("panel.pip_help"), fontSize = 12, color = "on_surface_variant" }),
     }),
-    chipGrid(model.pipPositions, s.pbp, pickLayout),
+    ui.segmented({
+      key = "segmented-pip",
+      options = segmentOptions(model.pipPositions),
+      selectedIndex = model.indexFor(model.pipPositions, s.pbp) or 0,
+      enabled = not busy,
+      onChange = function(arg)
+        local value = segmentValue(arg, model.pipPositions)
+        if value and value ~= s.pbp then
+          s.pbp = value
+          pendingInput = nil
+          render()
+          -- Layout changes re-hotplug the monitor and drop DDC briefly;
+          -- the poll recovers it.
+          write("E9", value, noctalia.tr("panel.write_failed"), false)
+        end
+      end,
+    }),
   })
 
   -- The sub-controls are always shown but disabled while PIP/PBP is off
@@ -489,14 +512,26 @@ function render()
   local pbpEnabled = s.pbp > 0 and not busy
 
   -- Sub-window input
-  children[#children + 1] = selectSettingRow("pbp-input", noctalia.tr("panel.sub_input"), noctalia.tr("panel.sub_input_help"), model.inputs, s.pbpInput, function(value)
-    if value == s.pbpInput then
-      return
-    end
-    s.pbpInput = value
-    render()
-    write("E8", value, noctalia.tr("panel.write_failed"))
-  end, s.pbp > 0)
+  children[#children + 1] = ui.row({ justify = "space_between", align = "start", gap = 12 }, {
+    ui.column({ gap = 2, flexGrow = 1 }, {
+      ui.label({ text = noctalia.tr("panel.sub_input"), fontSize = 14, fontWeight = "bold" }),
+      ui.label({ text = noctalia.tr("panel.sub_input_help"), fontSize = 12, color = "on_surface_variant" }),
+    }),
+    ui.segmented({
+      key = "segmented-sub-input",
+      options = segmentOptions(model.inputs),
+      selectedIndex = model.indexFor(model.inputs, s.pbpInput) or 0,
+      enabled = s.pbp > 0 and not busy,
+      onChange = function(arg)
+        local value = segmentValue(arg, model.inputs)
+        if value and value ~= s.pbpInput then
+          s.pbpInput = value
+          render()
+          write("E8", value, noctalia.tr("panel.write_failed"))
+        end
+      end,
+    }),
+  })
 
   -- Video swap: the crossed-or-not state is real but no VCP reports it, so
   -- like the KVM switch the plugin tracks the position in shared state and

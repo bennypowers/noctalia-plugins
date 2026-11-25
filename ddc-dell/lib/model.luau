@@ -59,9 +59,9 @@ M.kvmOutputs = { "USB-C", "Thunderbolt" }
 -- the bottom-left have real picture-in-picture icons; the top-left corner only
 -- has a corner-arrow icon in the set.
 -- PBP split ratios (the OSD's five PBP modes). Every option carries a
--- label (the panel's chips render it next to the glyph); the quarter ratios
--- have no fitting icon in the bundled set, so the ratios read as fraction
--- characters.
+-- label: ui.segmented renders `label or value`, so a missing label shows
+-- the raw hex code. The quarter ratios have no fitting icon in the bundled
+-- set, so the ratios read as fraction characters.
 M.pbpRatios = {
   { value = 0x27, label = "⅕",  glyph = "layout-sidebar" },
   { value = 0x29, label = "¼", },
@@ -71,7 +71,7 @@ M.pbpRatios = {
 }
 
 -- PIP positions (small inset window). Labels are corner-only so they fit
--- the chips; the tooltips carry the full "(small)" text.
+-- the segments; the tooltips carry the full "(small)" text.
 M.pipPositions = {
   { value = 0x21, label = "Top Right", tooltip = "Top Right (small)", glyph = "picture-in-picture-top" },
   { value = 0x22, label = "Bottom Right", tooltip = "Bottom Right (small)", glyph = "picture-in-picture" },
@@ -96,8 +96,8 @@ for _, option in ipairs(M.pipPositions) do
   M.pbpLayouts[#M.pbpLayouts + 1] = option
 end
 
--- The panel's PBP chip row: Off plus the five ratios, one row (the section
--- header no longer carries an on/off toggle, so Off is a chip).
+-- The panel's PBP segment row: Off plus the five ratios, one row (the
+-- section header no longer carries an on/off toggle, so Off is a segment).
 M.pbpOptions = { M.pbpLayouts[1] }
 for _, option in ipairs(M.pbpRatios) do
   M.pbpOptions[#M.pbpOptions + 1] = option

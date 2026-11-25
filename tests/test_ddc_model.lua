@@ -124,7 +124,7 @@ test("indexFor is 0-based and nil for absent values", function()
   eq(model.indexFor(model.pbpLayouts, 0x21), 6, "pip variant")
 end)
 
-test("pbp layout labels are fraction characters", function()
+test("pbp layout labels are fraction characters (segmented shows label or raw hex)", function()
   eq(model.labelFor(model.pbpLayouts, 0x24), "½", "50/50")
   eq(model.labelFor(model.pbpLayouts, 0x27), "⅕", "20/80")
   eq(model.labelFor(model.pbpLayouts, 0x28), "⅘", "80/20")

@@ -43,6 +43,6 @@ entry = "widget.luau"
 [[panel]]
 id        = "control"
 entry     = "panel.luau"
-width     = 620
+width     = 720
 height    = 680
 placement = "attached"
