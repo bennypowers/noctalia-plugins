@@ -118,26 +118,32 @@ local function loadMonitorName()
   end)
 end
 
--- Segments for a ui.segmented row. The host renders `label or value`
--- (next to the glyph when one is set), so every segment must carry a label
--- or its raw hex code shows. Segment values are the option hex codes, so
--- the pick resolves whether the host reports the value or a 0-based index
--- (the ui.select convention).
+-- Segments for a ui.segmented row (plugin_api 60). Each option is
+-- `{ label, value?, glyph?, tooltip? }`; `value` defaults to the label, and
+-- a glyph-only option (no label) must carry an explicit value plus a
+-- tooltip. Options with a glyph are rendered glyph-only: their character
+-- moves to the tooltip (the PIP corners keep their "(small)" tooltip); the
+-- glyph-less options show their label. We always set an explicit hex value,
+-- so onChange reports the hex code.
 local function segmentOptions(options)
   local out = {}
   for index, option in ipairs(options) do
-    local segment = {
-      label = option.label or option.tooltip,
-      value = string.format("%02X", option.value),
-    }
+    local segment = { value = string.format("%02X", option.value) }
     if option.glyph then
       segment.glyph = option.glyph
+      segment.tooltip = option.tooltip or option.label
+    else
+      segment.label = option.label or option.tooltip
     end
     out[index] = segment
   end
   return out
 end
 
+-- Resolves the arg a segmented's onChange reported back to the option.
+-- The PR build calls onChange(index, value) and we set each option's value
+-- to its hex code; the pre-PR build calls onChange(arg) where arg is either
+-- the value or a 0-based index string, so all three forms are accepted.
 local function segmentValue(arg, options)
   if type(arg) ~= "string" then
     return nil
@@ -152,6 +158,34 @@ local function segmentValue(arg, options)
     return options[index + 1].value
   end
   return nil
+end
+
+-- Settings-style select row for option groups too wide for segments
+-- (the eight colour presets). ui.select reports a 0-based index string.
+local function selectSettingRow(key, label, help, options, value, onSelect)
+  local labels = {}
+  for index, option in ipairs(options) do
+    labels[index] = option.label
+  end
+  return ui.row({ justify = "space_between", align = "start", gap = 12 }, {
+    ui.column({ gap = 2, flexGrow = 1 }, {
+      ui.label({ text = label, fontSize = 14, fontWeight = "bold" }),
+      ui.label({ text = help, fontSize = 12, color = "on_surface_variant" }),
+    }),
+    ui.select({
+      key = "select-" .. key,
+      options = labels,
+      selectedIndex = model.indexFor(options, value) or 0,
+      width = 160,
+      enabled = not busy,
+      onChange = function(indexStr)
+        local option = options[tonumber(indexStr) + 1]
+        if option then
+          onSelect(option.value)
+        end
+      end,
+    }),
+  })
 end
 
 -- Builds the whole panel top-to-bottom in visual order; every row is
@@ -335,28 +369,16 @@ function render()
 
   children[#children + 1] = ui.separator({})
 
-  -- Colour preset
+  -- Colour preset (a dropdown: eight options are too many for segments)
   if s.preset >= 0 then
-    children[#children + 1] = ui.row({ justify = "space_between", align = "start", gap = 12 }, {
-      ui.column({ gap = 2, flexGrow = 1 }, {
-        ui.label({ text = noctalia.tr("panel.preset"), fontSize = 14, fontWeight = "bold" }),
-        ui.label({ text = noctalia.tr("panel.preset_help"), fontSize = 12, color = "on_surface_variant" }),
-      }),
-      ui.segmented({
-        key = "segmented-preset",
-        options = segmentOptions(model.presets),
-        selectedIndex = model.indexFor(model.presets, s.preset) or 0,
-        enabled = not busy,
-        onChange = function(arg)
-          local value = segmentValue(arg, model.presets)
-          if value and value ~= s.preset then
-            s.preset = value
-            render()
-            write("14", value, noctalia.tr("panel.preset"))
-          end
-        end,
-      }),
-    })
+    children[#children + 1] = selectSettingRow("preset", noctalia.tr("panel.preset"), noctalia.tr("panel.preset_help"), model.presets, s.preset, function(value)
+      if value == s.preset then
+        return
+      end
+      s.preset = value
+      render()
+      write("14", value, noctalia.tr("panel.preset"))
+    end)
   end
 
   -- Display mode
@@ -371,12 +393,12 @@ function render()
         options = segmentOptions(model.modes),
         selectedIndex = model.indexFor(model.modes, s.mode) or 0,
         enabled = not busy,
-        onChange = function(arg)
-          local value = segmentValue(arg, model.modes)
-          if value and value ~= s.mode then
-            s.mode = value
+        onChange = function(index, value)
+          local picked = segmentValue(value or index, model.modes)
+          if picked and picked ~= s.mode then
+            s.mode = picked
             render()
-            write("DC", value, noctalia.tr("panel.mode"))
+            write("DC", picked, noctalia.tr("panel.mode"))
           end
         end,
       }),
@@ -398,10 +420,10 @@ function render()
         options = segmentOptions(model.inputs),
         selectedIndex = model.indexFor(model.inputs, s.input) or 0,
         enabled = not busy,
-        onChange = function(arg)
-          local value = segmentValue(arg, model.inputs)
-          if value and value ~= s.input then
-            pendingInput = value
+        onChange = function(index, value)
+          local picked = segmentValue(value or index, model.inputs)
+          if picked and picked ~= s.input then
+            pendingInput = picked
             render()
           end
         end,
@@ -467,15 +489,15 @@ function render()
       options = segmentOptions(model.pbpOptions),
       selectedIndex = model.indexFor(model.pbpOptions, s.pbp) or 0,
       enabled = not busy,
-      onChange = function(arg)
-        local value = segmentValue(arg, model.pbpOptions)
-        if value and value ~= s.pbp then
-          s.pbp = value
+      onChange = function(index, value)
+        local picked = segmentValue(value or index, model.pbpOptions)
+        if picked and picked ~= s.pbp then
+          s.pbp = picked
           pendingInput = nil
           render()
           -- Layout changes re-hotplug the monitor and drop DDC briefly;
           -- the poll recovers it.
-          write("E9", value, noctalia.tr("panel.write_failed"), false)
+          write("E9", picked, noctalia.tr("panel.write_failed"), false)
         end
       end,
     }),
@@ -492,15 +514,15 @@ function render()
       options = segmentOptions(model.pipPositions),
       selectedIndex = model.indexFor(model.pipPositions, s.pbp) or 0,
       enabled = not busy,
-      onChange = function(arg)
-        local value = segmentValue(arg, model.pipPositions)
-        if value and value ~= s.pbp then
-          s.pbp = value
+      onChange = function(index, value)
+        local picked = segmentValue(value or index, model.pipPositions)
+        if picked and picked ~= s.pbp then
+          s.pbp = picked
           pendingInput = nil
           render()
           -- Layout changes re-hotplug the monitor and drop DDC briefly;
           -- the poll recovers it.
-          write("E9", value, noctalia.tr("panel.write_failed"), false)
+          write("E9", picked, noctalia.tr("panel.write_failed"), false)
         end
       end,
     }),
@@ -522,12 +544,12 @@ function render()
       options = segmentOptions(model.inputs),
       selectedIndex = model.indexFor(model.inputs, s.pbpInput) or 0,
       enabled = s.pbp > 0 and not busy,
-      onChange = function(arg)
-        local value = segmentValue(arg, model.inputs)
-        if value and value ~= s.pbpInput then
-          s.pbpInput = value
+      onChange = function(index, value)
+        local picked = segmentValue(value or index, model.inputs)
+        if picked and picked ~= s.pbpInput then
+          s.pbpInput = picked
           render()
-          write("E8", value, noctalia.tr("panel.write_failed"))
+          write("E8", picked, noctalia.tr("panel.write_failed"))
         end
       end,
     }),

@@ -1,6 +1,10 @@
 id           = "bennypowers/ddc-dell"
 name         = "Dell Display (DDC)"
 version      = "1.0.0"
+# ui.segmented sits behind API level 60 in the updated PR (noctalia-shell
+# #5525). This stays 24 so the plugin also loads on pre-PR builds, where
+# segmented is not level-gated; bump to 60 once the patched shell is the
+# only supported target.
 plugin_api   = 24
 author       = "bennypowers"
 license      = "GPL-3.0"
@@ -43,6 +47,6 @@ entry = "widget.luau"
 [[panel]]
 id        = "control"
 entry     = "panel.luau"
-width     = 720
+width     = 680
 height    = 680
 placement = "attached"

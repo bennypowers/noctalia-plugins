@@ -12,8 +12,9 @@ codes human-readable and pleasant to use.
   - Sliders: brightness, contrast, volume (committed on release), each as a
     label + value row with the slider on the right; the mute switch sits at
     the end of the volume row
-  - Segmented rows: colour preset, display mode, input source (switching away
-    from the current input asks for a confirm first — it blanks the screen)
+  - Select row: colour preset (eight options are too many for segments)
+  - Segmented rows: display mode, input source (switching away from the
+    current input asks for a confirm first — it blanks the screen)
   - **PIP/PBP section** with settings-style rows (label + helper text on the
     left, segmented control on the right): a *Picture-By-Picture* row (Off
     plus the five ratios — Off is a segment, not a header switch) and a

@@ -58,10 +58,10 @@ M.kvmOutputs = { "USB-C", "Thunderbolt" }
 -- Glyphs are Tabler icons (Noctalia's bundled set): the two right corners and
 -- the bottom-left have real picture-in-picture icons; the top-left corner only
 -- has a corner-arrow icon in the set.
--- PBP split ratios (the OSD's five PBP modes). Every option carries a
--- label: ui.segmented renders `label or value`, so a missing label shows
--- the raw hex code. The quarter ratios have no fitting icon in the bundled
--- set, so the ratios read as fraction characters.
+-- PBP split ratios (the OSD's five PBP modes). The panel renders the
+-- glyph-bearing options glyph-only with the fraction character as their
+-- tooltip (the PR requires a tooltip there); the quarter ratios have no
+-- fitting icon in the bundled set and show their character instead.
 M.pbpRatios = {
   { value = 0x27, label = "⅕",  glyph = "layout-sidebar" },
   { value = 0x29, label = "¼", },
@@ -70,8 +70,9 @@ M.pbpRatios = {
   { value = 0x28, label = "⅘",  glyph = "layout-sidebar-right" },
 }
 
--- PIP positions (small inset window). Labels are corner-only so they fit
--- the segments; the tooltips carry the full "(small)" text.
+-- PIP positions (small inset window). The two glyph-bearing corners render
+-- glyph-only with the "(small)" tooltip; the other two show their
+-- corner-only labels.
 M.pipPositions = {
   { value = 0x21, label = "Top Right", tooltip = "Top Right (small)", glyph = "picture-in-picture-top" },
   { value = 0x22, label = "Bottom Right", tooltip = "Bottom Right (small)", glyph = "picture-in-picture" },
