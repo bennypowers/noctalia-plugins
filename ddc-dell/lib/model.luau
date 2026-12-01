@@ -106,7 +106,8 @@ for _, option in ipairs(M.pbpRatios) do
 end
 
 -- VCP code -> state key, in the order the backend's `state` may report them.
-M.stateKeys = {
+-- Used only by buildState below, so it stays unexported.
+local stateKeys = {
   { code = "10", key = "brightness" },
   { code = "12", key = "contrast" },
   { code = "14", key = "preset" },
@@ -193,7 +194,7 @@ end
 -- features read as -1.
 function M.buildState(values)
   local state = { ok = true }
-  for _, entry in ipairs(M.stateKeys) do
+  for _, entry in ipairs(stateKeys) do
     state[entry.key] = values[entry.code] or -1
   end
   return state
