@@ -118,27 +118,12 @@ local function loadMonitorName()
   end)
 end
 
--- Segments for a ui.segmented row. Every segment carries a label and an
--- explicit hex value (so onChange reports the hex code), plus a glyph when
--- the option has one: a Tabler glyph name, or a ui.image node for the
--- custom SVGs in assets/ (the ui-glyph-object extension).
--- With iconOnly the label is dropped and the tooltip carries the name
--- (glyph-only segments need an explicit value and tooltip).
-local function segmentOptions(options, iconOnly)
+-- Maps a list in order (Luau has no table.map); the segmented rows use it
+-- to shape their options inline, where the segment shape is visible.
+local function map(list, fn)
   local out = {}
-  for index, option in ipairs(options) do
-    local segment = { value = string.format("%02X", option.value) }
-    if not iconOnly then
-      segment.label = option.label or option.tooltip
-    elseif option.tooltip then
-      segment.tooltip = option.tooltip
-    end
-    if option.image then
-      segment.glyph = ui.image({ path = option.image })
-    elseif option.glyph then
-      segment.glyph = option.glyph
-    end
-    out[index] = segment
+  for index, item in ipairs(list) do
+    out[index] = fn(item)
   end
   return out
 end
@@ -393,7 +378,9 @@ function render()
       }),
       ui.segmented({
         key = "segmented-mode",
-        options = segmentOptions(model.modes),
+        options = map(model.modes, function(option)
+          return { label = option.label, value = string.format("%02X", option.value) }
+        end),
         selectedIndex = model.indexFor(model.modes, s.mode) or 0,
         enabled = not busy,
         onChange = function(index, value)
@@ -420,7 +407,9 @@ function render()
       }),
       ui.segmented({
         key = "segmented-input",
-        options = segmentOptions(model.inputs),
+        options = map(model.inputs, function(option)
+          return { label = option.label, value = string.format("%02X", option.value) }
+        end),
         selectedIndex = model.indexFor(model.inputs, s.input) or 0,
         enabled = not busy,
         onChange = function(index, value)
@@ -502,7 +491,14 @@ function render()
     }),
     ui.segmented({
       key = "segmented-pbp",
-      options = segmentOptions(model.pbpOptions),
+      options = map(model.pbpOptions, function(option)
+        -- Off has no icon; the ratios carry the custom SVGs (ui-glyph-object).
+        local segment = { label = option.label, value = string.format("%02X", option.value) }
+        if option.image then
+          segment.glyph = ui.image({ path = option.image })
+        end
+        return segment
+      end),
       selectedIndex = model.indexFor(model.pbpOptions, s.pbp) or 0,
       enabled = not busy,
       onChange = function(index, value)
@@ -525,7 +521,15 @@ function render()
     }),
     ui.segmented({
       key = "segmented-pip",
-      options = segmentOptions(model.pipPositions, true),
+      options = map(model.pipPositions, function(option)
+        -- Icon-only segments: the tooltip carries the corner name (glyph-only
+        -- options need an explicit value and tooltip).
+        return {
+          tooltip = option.tooltip,
+          value = string.format("%02X", option.value),
+          glyph = option.image and ui.image({ path = option.image }) or option.glyph,
+        }
+      end),
       selectedIndex = model.indexFor(model.pipPositions, s.pbp) or 0,
       enabled = not busy,
       onChange = function(index, value)
@@ -550,7 +554,9 @@ function render()
     }),
     ui.segmented({
       key = "segmented-sub-input",
-      options = segmentOptions(model.inputs),
+      options = map(model.inputs, function(option)
+        return { label = option.label, value = string.format("%02X", option.value) }
+      end),
       selectedIndex = model.indexFor(model.inputs, s.pbpInput) or 0,
       enabled = s.pbp > 0 and not busy,
       onChange = function(index, value)
