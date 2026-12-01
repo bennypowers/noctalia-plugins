@@ -169,30 +169,28 @@ test("pip layout labels and glyphs", function()
 end)
 
 test("pbp/pip split tables feed the two panel sections", function()
-  eq(#model.pbpRatios, 5, "five pbp ratios")
+  eq(#model.pbpOptions, 6, "five pbp ratios plus off")
   eq(#model.pipPositions, 4, "four pip positions")
   eq(#model.pbpLayouts, 10, "merged lookup size")
   eq(model.pbpLayouts[1].value, 0x00, "off leads the merged table")
   eq(model.labelFor(model.pbpLayouts, 0x00), "Off", "off label")
-  eq(model.PBP_OFF, 0x00, "off constant")
   -- The merged table is Off plus both groups, in order.
-  local i = 2
-  for _, option in ipairs(model.pbpRatios) do
-    assert(model.pbpLayouts[i] == option, "merged pbp entry " .. i)
-    i = i + 1
+  for i = 2, #model.pbpOptions do
+    assert(model.pbpLayouts[i] == model.pbpOptions[i], "merged pbp entry " .. i)
   end
+  local i = #model.pbpOptions + 1
   for _, option in ipairs(model.pipPositions) do
     assert(model.pbpLayouts[i] == option, "merged pip entry " .. i)
     i = i + 1
   end
 end)
 
-test("pbp options are Off plus the five ratios, for the panel's chip row", function()
+test("pbp options are Off plus the five ratio images, for the panel's row", function()
   eq(#model.pbpOptions, 6, "off plus five ratios")
   eq(model.pbpOptions[1].value, 0x00, "off leads")
   eq(model.pbpOptions[1].label, "Off", "off label")
   for i = 2, #model.pbpOptions do
-    assert(model.pbpOptions[i] == model.pbpRatios[i - 1], "pbp option " .. i)
+    eq(type(model.pbpOptions[i].image), "string", "ratio " .. i .. " is an image")
   end
 end)
 

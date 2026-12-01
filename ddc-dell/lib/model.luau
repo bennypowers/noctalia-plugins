@@ -61,8 +61,9 @@ M.kvmOutputs = { "USB-C", "Thunderbolt" }
 -- read as one family; the left PIP corners mirror picture-in-picture.
 -- PBP split ratios (the OSD's five PBP modes). Every option carries a label
 -- (the panel renders it beside the icon); the ratios read as fraction
--- characters.
-M.pbpRatios = {
+-- characters. Panel and tests work off pbpOptions/pbpLayouts below, so the
+-- group stays unexported.
+local pbpRatios = {
   { value = 0x27, tooltip = "⅕", image = "assets/pbp-20-80.svg" },
   { value = 0x29, tooltip = "¼", image = "assets/pbp-25-75.svg" },
   { value = 0x24, tooltip = "½", image = "assets/pbp-50-50.svg" },
@@ -81,8 +82,9 @@ M.pipPositions = {
   { value = 0x02, label = "Top Left", tooltip = "Top Left (small)", image = "assets/pip-top-left.svg" },
 }
 
--- The PBP layout that means "PIP/PBP off".
-M.PBP_OFF = 0x00
+-- The PBP layout that means "PIP/PBP off" (unexported; pbpLayouts leads
+-- with it and the tests read it from there).
+local PBP_OFF = 0x00
 
 -- The video swap (the `swap` backend action) exchanges the main (0x60) and
 -- sub (0xE8) inputs; no VCP reports the resulting orientation, so the panel
@@ -90,8 +92,8 @@ M.PBP_OFF = 0x00
 -- the service carries it through polls, exactly like the KVM position.
 
 -- Off plus both groups: the full lookup for labelFor/indexFor.
-M.pbpLayouts = { { value = M.PBP_OFF, label = "Off" } }
-for _, option in ipairs(M.pbpRatios) do
+M.pbpLayouts = { { value = PBP_OFF, label = "Off" } }
+for _, option in ipairs(pbpRatios) do
   M.pbpLayouts[#M.pbpLayouts + 1] = option
 end
 for _, option in ipairs(M.pipPositions) do
@@ -101,7 +103,7 @@ end
 -- The panel's PBP segment row: Off plus the five ratios, one row (the
 -- section header no longer carries an on/off toggle, so Off is a segment).
 M.pbpOptions = { M.pbpLayouts[1] }
-for _, option in ipairs(M.pbpRatios) do
+for _, option in ipairs(pbpRatios) do
   M.pbpOptions[#M.pbpOptions + 1] = option
 end
 
