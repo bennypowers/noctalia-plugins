@@ -124,12 +124,27 @@ test("indexFor is 0-based and nil for absent values", function()
   eq(model.indexFor(model.pbpLayouts, 0x21), 6, "pip variant")
 end)
 
-test("pbp layout labels are fraction characters (segmented shows label or raw hex)", function()
+test("pbp layout labels are fraction characters", function()
   eq(model.labelFor(model.pbpLayouts, 0x24), "½", "50/50")
   eq(model.labelFor(model.pbpLayouts, 0x27), "⅕", "20/80")
   eq(model.labelFor(model.pbpLayouts, 0x28), "⅘", "80/20")
   eq(model.labelFor(model.pbpLayouts, 0x29), "¼", "25/75")
   eq(model.labelFor(model.pbpLayouts, 0x2A), "¾", "75/25")
+  local byValue = {}
+  for _, option in ipairs(model.pbpLayouts) do
+    byValue[option.value] = option
+  end
+  -- one hand-drawn SVG per ratio (exact divider position, shared frame)
+  eq(byValue[0x27].image, "assets/pbp-20-80.svg", "20/80 image")
+  eq(byValue[0x29].image, "assets/pbp-25-75.svg", "25/75 image")
+  eq(byValue[0x24].image, "assets/pbp-50-50.svg", "50/50 image")
+  eq(byValue[0x2A].image, "assets/pbp-75-25.svg", "75/25 image")
+  eq(byValue[0x28].image, "assets/pbp-80-20.svg", "80/20 image")
+  for _, option in ipairs(model.pbpOptions) do
+    if option.value ~= 0x00 then -- Off is not a ratio
+      eq(option.glyph, nil, string.format("ratio %02X is an image, not a glyph", option.value))
+    end
+  end
 end)
 
 test("pip layout labels and glyphs", function()
@@ -141,10 +156,13 @@ test("pip layout labels and glyphs", function()
   for _, option in ipairs(model.pbpLayouts) do
     byValue[option.value] = option
   end
+  -- right corners: built-in Tabler icons; left corners: custom SVG mirrors
   eq(byValue[0x21].glyph, "picture-in-picture-top", "tr glyph")
   eq(byValue[0x22].glyph, "picture-in-picture", "br glyph")
-  eq(byValue[0x01].glyph, nil, "bl has no glyph")
-  eq(byValue[0x02].glyph, nil, "tl has no glyph")
+  eq(byValue[0x01].glyph, nil, "bl is an image, not a glyph")
+  eq(byValue[0x01].image, "assets/pip-bottom-left.svg", "bl image")
+  eq(byValue[0x02].glyph, nil, "tl is an image, not a glyph")
+  eq(byValue[0x02].image, "assets/pip-top-left.svg", "tl image")
   eq(byValue[0x01].tooltip, "Bottom Left (small)", "bl tooltip carries the size")
   eq(byValue[0x02].tooltip, "Top Left (small)", "tl tooltip carries the size")
   eq(model.indexFor(model.inputs, 0x42), nil, "unknown")

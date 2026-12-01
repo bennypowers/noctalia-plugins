@@ -118,22 +118,25 @@ local function loadMonitorName()
   end)
 end
 
--- Segments for a ui.segmented row (plugin_api 60). Each option is
--- `{ label, value?, glyph?, tooltip? }`; `value` defaults to the label, and
--- a glyph-only option (no label) must carry an explicit value plus a
--- tooltip. Options with a glyph are rendered glyph-only: their character
--- moves to the tooltip (the PIP corners keep their "(small)" tooltip); the
--- glyph-less options show their label. We always set an explicit hex value,
--- so onChange reports the hex code.
-local function segmentOptions(options)
+-- Segments for a ui.segmented row. Every segment carries a label and an
+-- explicit hex value (so onChange reports the hex code), plus a glyph when
+-- the option has one: a Tabler glyph name, or a ui.image node for the
+-- custom SVGs in assets/ (the ui-glyph-object extension).
+-- With iconOnly the label is dropped and the tooltip carries the name
+-- (glyph-only segments need an explicit value and tooltip).
+local function segmentOptions(options, iconOnly)
   local out = {}
   for index, option in ipairs(options) do
     local segment = { value = string.format("%02X", option.value) }
-    if option.glyph then
-      segment.glyph = option.glyph
-      segment.tooltip = option.tooltip or option.label
-    else
+    if not iconOnly then
       segment.label = option.label or option.tooltip
+    elseif option.tooltip then
+      segment.tooltip = option.tooltip
+    end
+    if option.image then
+      segment.glyph = ui.image({ path = option.image })
+    elseif option.glyph then
+      segment.glyph = option.glyph
     end
     out[index] = segment
   end
@@ -469,16 +472,29 @@ function render()
 
   children[#children + 1] = ui.separator({})
 
-  -- No on/off toggle in the header: Off is a segment in the PBP row, so
-  -- the whole section is driven by the segmented rows and the sub-controls
-  -- below.
+  -- No on/off toggle in the header: Off is a segment in the PBP row, so the
+  -- whole section is driven by the layout rows and the sub-controls below.
   children[#children + 1] = ui.label({
     text = noctalia.tr("panel.pip_pbp"),
     fontSize = 14,
     fontWeight = "bold",
   })
 
-  -- Picture-By-Picture layout
+  -- Layout pick shared by the PBP and PIP rows: layout changes re-hotplug
+  -- the monitor and drop DDC briefly, so no immediate re-read; the poll
+  -- recovers it.
+  local function pickLayout(value)
+    if value == s.pbp then
+      return
+    end
+    s.pbp = value
+    pendingInput = nil
+    render()
+    write("E9", value, noctalia.tr("panel.write_failed"), false)
+  end
+
+  -- Picture-By-Picture layout (six segments: Off + the five ratios; every
+  -- ratio is a custom SVG in the segment's glyph slot)
   children[#children + 1] = ui.row({ justify = "space_between", align = "start", gap = 12 }, {
     ui.column({ gap = 2, flexGrow = 1 }, {
       ui.label({ text = noctalia.tr("panel.pbp_title"), fontSize = 14, fontWeight = "bold" }),
@@ -491,19 +507,17 @@ function render()
       enabled = not busy,
       onChange = function(index, value)
         local picked = segmentValue(value or index, model.pbpOptions)
-        if picked and picked ~= s.pbp then
-          s.pbp = picked
-          pendingInput = nil
-          render()
-          -- Layout changes re-hotplug the monitor and drop DDC briefly;
-          -- the poll recovers it.
-          write("E9", picked, noctalia.tr("panel.write_failed"), false)
+        if picked then
+          pickLayout(picked)
         end
       end,
     }),
   })
 
-  -- Picture-In-Picture position
+  -- Picture-In-Picture position: four icon-only segments. The right corners
+  -- are the built-in Tabler PIP icons; the left corners are custom SVG
+  -- mirrors of the bottom-right icon so all four read as one family. The
+  -- corner name is the tooltip, not a text label.
   children[#children + 1] = ui.row({ justify = "space_between", align = "start", gap = 12 }, {
     ui.column({ gap = 2, flexGrow = 1 }, {
       ui.label({ text = noctalia.tr("panel.pip_title"), fontSize = 14, fontWeight = "bold" }),
@@ -511,18 +525,13 @@ function render()
     }),
     ui.segmented({
       key = "segmented-pip",
-      options = segmentOptions(model.pipPositions),
+      options = segmentOptions(model.pipPositions, true),
       selectedIndex = model.indexFor(model.pipPositions, s.pbp) or 0,
       enabled = not busy,
       onChange = function(index, value)
         local picked = segmentValue(value or index, model.pipPositions)
-        if picked and picked ~= s.pbp then
-          s.pbp = picked
-          pendingInput = nil
-          render()
-          -- Layout changes re-hotplug the monitor and drop DDC briefly;
-          -- the poll recovers it.
-          write("E9", picked, noctalia.tr("panel.write_failed"), false)
+        if picked then
+          pickLayout(picked)
         end
       end,
     }),

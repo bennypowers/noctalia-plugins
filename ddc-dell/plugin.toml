@@ -1,11 +1,11 @@
 id           = "bennypowers/ddc-dell"
 name         = "Dell Display (DDC)"
-version      = "1.0.0"
-# ui.segmented sits behind API level 60 in the updated PR (noctalia-shell
-# #5525). This stays 24 so the plugin also loads on pre-PR builds, where
-# segmented is not level-gated; bump to 60 once the patched shell is the
-# only supported target.
-plugin_api   = 24
+version      = "1.1.0"
+# The current shell line (v5.6.0 + the ui-segmented port) gates plugins at
+# API level 57. The custom SVG icons in the segmented glyph slots use
+# ui-glyph-object (noctalia-shell PR #5601), which that build ships without
+# level gating, so 57 loads the panel and the icons work.
+plugin_api   = 57
 author       = "bennypowers"
 license      = "GPL-3.0"
 icon         = "display"

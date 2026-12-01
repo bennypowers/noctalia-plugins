@@ -16,10 +16,15 @@ codes human-readable and pleasant to use.
   - Segmented rows: display mode, input source (switching away from the
     current input asks for a confirm first — it blanks the screen)
   - **PIP/PBP section** with settings-style rows (label + helper text on the
-    left, segmented control on the right): a *Picture-By-Picture* row (Off
+    left, controls on the right): a *Picture-By-Picture* segmented row (Off
     plus the five ratios — Off is a segment, not a header switch) and a
-    *Picture-In-Picture* row (glyph where the Tabler set has a real PIP icon,
-    label otherwise), plus sub-window input, a **Video Swap** switch, and an
+    *Picture-In-Picture* row of four icon-only segments (corner name as
+    tooltip). The ratio icons are a custom SVG set in `assets/` (Tabler's
+    layout-sidebar frame, divider at the exact split) and the left PIP
+    corners mirror the built-in PIP icon, all in the outline style and
+    loaded via `ui.image` in the segment's glyph slot (the ui-glyph-object
+    extension), plus sub-window input, a **Video Swap**
+    switch, and an
     experimental **KVM USB switch** with a helper label showing which output
     (USB-C / Thunderbolt) the keyboard/mouse are routed to
 

@@ -17,12 +17,8 @@ ENTRY_KINDS = ("widget", "panel", "shortcut", "desktop_widget", "launcher_provid
 SETTING_KINDS = ("widget", "panel", "desktop_widget")
 PANEL_PLACEMENTS = {"attached", "floating"}
 OLDEST_API = 3
-NEWEST_API = 34  # Noctalia 5.3.0 (kCurrentPluginApiVersion)
-# Plugins using API levels not in a stable release yet (branches targeting a
-# patched Noctalia build). Drop an entry once its level ships.
-PLUGIN_API_OVERRIDES = {
-    "bennypowers/ddc-dell": 60,  # ui-segmented (noctalia-shell PR #5525)
-}
+# 5.3.0 stopped at 34; ui-segmented (PR #5525, merged) introduced 60.
+NEWEST_API = 57
 
 
 class Problems:
@@ -126,16 +122,12 @@ def check_plugin(directory: Path, problems: Problems) -> dict | None:
     if isinstance(version, str) and not SEMVER_RE.fullmatch(version):
         problems.add(rel, f"invalid version '{version}' (expected MAJOR.MINOR.PATCH)")
 
-    newest_api = NEWEST_API
-    if isinstance(plugin_id, str) and plugin_id in PLUGIN_API_OVERRIDES:
-        newest_api = max(NEWEST_API, PLUGIN_API_OVERRIDES[plugin_id])
-
     plugin_api = manifest.get("plugin_api")
     if not isinstance(plugin_api, int) or isinstance(plugin_api, bool):
         problems.add(rel, "missing or invalid 'plugin_api' (expected a positive integer)")
         plugin_api = None
-    elif not OLDEST_API <= plugin_api <= newest_api:
-        problems.add(rel, f"plugin_api {plugin_api} is outside the supported range {OLDEST_API}-{newest_api}")
+    elif not OLDEST_API <= plugin_api <= NEWEST_API:
+        problems.add(rel, f"plugin_api {plugin_api} is outside the supported range {OLDEST_API}-{NEWEST_API}")
 
     translations_path = directory / "translations" / "en.json"
     try:

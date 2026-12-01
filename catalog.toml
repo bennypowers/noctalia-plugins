@@ -47,12 +47,12 @@ tags        = ["transit", "bus", "israel", "utility"]
 [[plugin]]
 id          = "bennypowers/ddc-dell"
 name        = "Dell Display (DDC)"
-version     = "1.0.0"
+version     = "1.1.0"
 author      = "bennypowers"
 license     = "GPL-3.0"
 icon        = "display"
 description = "Bar widget and panel controlling a Dell display over DDC/CI via ddcutil, with human-readable PIP/PBP and KVM controls"
-plugin_api  = 24
+plugin_api  = 57
 tags        = ["monitor", "ddc", "dell", "display", "pip", "kvm"]
 dependencies = ["ddcutil"]
 

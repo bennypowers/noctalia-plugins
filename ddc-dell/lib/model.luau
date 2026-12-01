@@ -55,29 +55,30 @@ M.kvmOutputs = { "USB-C", "Thunderbolt" }
 -- expects are not among the advertised values. Verify by clicking and
 -- watching the screen.
 --
--- Glyphs are Tabler icons (Noctalia's bundled set): the two right corners and
--- the bottom-left have real picture-in-picture icons; the top-left corner only
--- has a corner-arrow icon in the set.
--- PBP split ratios (the OSD's five PBP modes). The panel renders the
--- glyph-bearing options glyph-only with the fraction character as their
--- tooltip (the PR requires a tooltip there); the quarter ratios have no
--- fitting icon in the bundled set and show their character instead.
+-- Icons: Tabler glyphs from the bundled font, or custom SVGs in assets/
+-- (ui.image, same outline style). The PBP ratios are a hand-drawn set in
+-- layout-sidebar's frame with the divider at the exact ratio, so all five
+-- read as one family; the left PIP corners mirror picture-in-picture.
+-- PBP split ratios (the OSD's five PBP modes). Every option carries a label
+-- (the panel renders it beside the icon); the ratios read as fraction
+-- characters.
 M.pbpRatios = {
-  { value = 0x27, label = "⅕",  glyph = "layout-sidebar" },
-  { value = 0x29, label = "¼", },
-  { value = 0x24, label = "½",  glyph = "columns-2" },
-  { value = 0x2A, label = "¾", },
-  { value = 0x28, label = "⅘",  glyph = "layout-sidebar-right" },
+  { value = 0x27, tooltip = "⅕", image = "assets/pbp-20-80.svg" },
+  { value = 0x29, tooltip = "¼", image = "assets/pbp-25-75.svg" },
+  { value = 0x24, tooltip = "½", image = "assets/pbp-50-50.svg" },
+  { value = 0x2A, tooltip = "¾", image = "assets/pbp-75-25.svg" },
+  { value = 0x28, tooltip = "⅘", image = "assets/pbp-80-20.svg" },
 }
 
--- PIP positions (small inset window). The two glyph-bearing corners render
--- glyph-only with the "(small)" tooltip; the other two show their
--- corner-only labels.
+-- PIP positions (small inset window). Labels feed the widget status line;
+-- the panel shows icon-only segments whose tooltip is the full "(small)"
+-- text. The right corners use the built-in Tabler icons; the left corners
+-- are custom SVGs (mirrors of the bottom-right icon).
 M.pipPositions = {
   { value = 0x21, label = "Top Right", tooltip = "Top Right (small)", glyph = "picture-in-picture-top" },
   { value = 0x22, label = "Bottom Right", tooltip = "Bottom Right (small)", glyph = "picture-in-picture" },
-  { value = 0x01, label = "Bottom Left", tooltip = "Bottom Left (small)" },
-  { value = 0x02, label = "Top Left", tooltip = "Top Left (small)" },
+  { value = 0x01, label = "Bottom Left", tooltip = "Bottom Left (small)", image = "assets/pip-bottom-left.svg" },
+  { value = 0x02, label = "Top Left", tooltip = "Top Left (small)", image = "assets/pip-top-left.svg" },
 }
 
 -- The PBP layout that means "PIP/PBP off".
