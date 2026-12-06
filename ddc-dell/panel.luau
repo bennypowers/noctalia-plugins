@@ -340,7 +340,6 @@ function render()
         key = "toggle-mute",
         checked = s.mute == 1,
         enabled = not busy,
-        tooltip = noctalia.tr("panel.mute_help"),
         onChange = function(value)
           local muted = value == "true"
           if (s.mute == 1) == muted then
@@ -493,7 +492,12 @@ function render()
       key = "segmented-pbp",
       options = map(model.pbpOptions, function(option)
         -- Off has no icon; the ratios carry the custom SVGs (ui-glyph-object).
-        local segment = { label = option.label, value = string.format("%02X", option.value) }
+        local segment = { value = string.format("%02X", option.value) }
+        if option.label then
+          segment.label = option.label
+        elseif option.tooltip then
+          segment.tooltip = option.tooltip
+        end
         if option.image then
           segment.glyph = ui.image({ path = option.image })
         end
@@ -582,7 +586,6 @@ function render()
       key = "toggle-swap",
       checked = s.swapped == true,
       enabled = pbpEnabled,
-      tooltip = noctalia.tr("panel.video_swap_tooltip"),
       onChange = function(value)
         local swapped = value == "true"
         if (s.swapped == true) == swapped then
@@ -616,7 +619,6 @@ function render()
         key = "toggle-kvm",
         checked = s.kvm == 1,
         enabled = pbpEnabled,
-        tooltip = noctalia.tr("panel.kvm_tooltip"),
         onChange = function(value)
           local on = value == "true"
           if (s.kvm == 1) == on then
