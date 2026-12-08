@@ -1,0 +1,41 @@
+id           = "bennypowers/llama-swap"
+name         = "Llama Swap"
+version      = "2.0.0"
+plugin_api   = 15
+author       = "bennypowers"
+license      = "GPL-3.0"
+icon         = "brain"
+description  = "Switch llama-swap profiles and manage models from the bar, with stats and a control panel"
+tags         = ["ai", "llm", "llama", "monitor"]
+
+[[setting]]
+key             = "url"
+type            = "string"
+label_key       = "settings.url.label"
+description_key = "settings.url.description"
+default         = "http://localhost:8080"
+
+[[setting]]
+key             = "refreshInterval"
+type            = "int"
+label_key       = "settings.refresh_interval.label"
+description_key = "settings.refresh_interval.description"
+default         = 5
+min             = 2
+max             = 60
+step            = 1
+
+[[service]]
+id    = "poller"
+entry = "service.luau"
+
+[[widget]]
+id    = "main"
+entry = "widget.luau"
+
+[[panel]]
+id        = "stats"
+entry     = "panel.luau"
+width     = 440
+height    = 800
+placement = "attached"

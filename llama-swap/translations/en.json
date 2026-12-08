@@ -1,0 +1,49 @@
+{
+  "settings": {
+    "url": {
+      "label": "llama-swap URL",
+      "description": "Base URL of the llama-swap server, including port."
+    },
+    "refresh_interval": {
+      "label": "Refresh interval",
+      "description": "How often llama-swap is polled, in seconds."
+    }
+  },
+  "widget": {
+    "idle": "llama-swap",
+    "idleModels": "idle",
+    "error": "offline",
+    "stale": "Warning",
+    "none": "none",
+    "server": "Server",
+    "version": "Version",
+    "loaded": "Loaded",
+    "counts": "{ready} ready · {starting} starting · {stopping} stopping",
+    "profile": "Profile",
+    "requests": "Requests",
+    "tokens": "Tokens",
+    "updated": "Updated"
+  },
+  "panel": {
+    "loading": "Fetching llama-swap status…",
+    "errorNetwork": "Could not reach llama-swap.",
+    "errorParse": "Could not parse the llama-swap response.",
+    "stale": "Showing the last known status.",
+    "retry": "Retry",
+    "actionFailed": "Action failed",
+    "profiles": "Profile",
+    "noneOption": "None",
+    "models": "Models",
+    "noModels": "No models configured.",
+    "load": "Load",
+    "unload": "Unload",
+    "unloadAll": "Unload all",
+    "stats": "Activity totals",
+    "requests": "Requests",
+    "inputTokens": "Input tokens",
+    "outputTokens": "Output tokens",
+    "cacheTokens": "Cache tokens",
+    "counts": "{ready} ready · {starting} starting · {stopping} stopping",
+    "updated": "Updated {time}"
+  }
+}

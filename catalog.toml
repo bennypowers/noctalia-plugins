@@ -66,3 +66,14 @@ icon        = "cpu"
 description = "Per-core CPU load bars with a per-core history panel"
 plugin_api  = 32
 tags        = ["cpu", "sysmon", "monitor", "system"]
+
+[[plugin]]
+id          = "bennypowers/llama-swap"
+name        = "Llama Swap"
+version     = "2.0.0"
+author      = "bennypowers"
+license     = "GPL-3.0"
+icon        = "brain"
+description = "Switch llama-swap profiles and manage models from the bar, with stats and a control panel"
+plugin_api  = 15
+tags        = ["ai", "llm", "llama", "monitor"]
