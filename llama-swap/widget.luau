@@ -1,26 +1,23 @@
 --!nonstrict
--- Bar widget: the active llama-swap profile, or the loaded model count when
--- no profile is active. Click opens the stats/control panel, right-click
--- opens plugin settings.
+-- Bar widget: icon only — the active profile and the loaded models live in
+-- the tooltip and in the panel. Click opens the stats/control panel,
+-- right-click opens plugin settings.
 
 local swap = require("./lib/swap.luau")
 
 local PANEL_ID = "bennypowers/llama-swap:stats"
 local TOOLTIP_MODELS = 5
 
-local current = nil
-
 local function tooltipRows(state, models)
   local rows = {}
-  table.insert(rows, { noctalia.tr("widget.server"), state.url or "" })
-  if state.version ~= nil then
-    table.insert(rows, { noctalia.tr("widget.version"), state.version })
-  end
   if state.profiles ~= nil then
     table.insert(rows, {
       noctalia.tr("widget.profile"),
       state.profiles.active or noctalia.tr("widget.none"),
     })
+  end
+  if state.version ~= nil then
+    table.insert(rows, { noctalia.tr("widget.version"), state.version })
   end
   local counts = swap.counts(models)
   table.insert(rows, {
@@ -59,8 +56,6 @@ local function tooltipRows(state, models)
 end
 
 local function apply(state)
-  current = state
-
   if state == nil then
     barWidget.setGlyph("brain")
     barWidget.setColor("tertiary")
@@ -70,17 +65,23 @@ local function apply(state)
   end
 
   local models = state.models or state.running or {}
+  local counts = swap.counts(models)
 
   if state.ok == false then
     barWidget.setGlyph("alert-triangle")
     barWidget.setColor("error")
+    barWidget.setText("")
     local label = noctalia.tr("widget.error")
     if state.detail ~= nil and state.detail ~= "" then
       label = label .. " (" .. state.detail .. ")"
     end
-    barWidget.setText(label)
     local rows = { { noctalia.tr("widget.stale"), label } }
-    local counts = swap.counts(models)
+    if state.profiles ~= nil then
+      table.insert(rows, {
+        noctalia.tr("widget.profile"),
+        state.profiles.active or noctalia.tr("widget.none"),
+      })
+    end
     if counts.total > 0 then
       table.insert(rows, {
         noctalia.tr("widget.loaded"),
@@ -96,25 +97,12 @@ local function apply(state)
   end
 
   barWidget.setGlyph("brain")
-  local counts = swap.counts(models)
-
-  if state.profiles ~= nil and state.profiles.active ~= nil then
-    -- The headline: which llama-swap profile is routing right now.
+  if counts.ready > 0 or (state.profiles ~= nil and state.profiles.active ~= nil) then
     barWidget.setColor("primary")
-    barWidget.setText(state.profiles.active)
-  elseif counts.ready > 0 then
-    local primary = swap.primaryModel(models)
-    local text = primary ~= nil and (primary.name ~= "" and primary.name or primary.id)
-      or tostring(counts.ready)
-    if #models > 1 then
-      text = text .. " +" .. tostring(counts.ready - 1)
-    end
-    barWidget.setColor("primary")
-    barWidget.setText(text)
   else
     barWidget.setColor("tertiary")
-    barWidget.setText(noctalia.tr("widget.idleModels"))
   end
+  barWidget.setText("")
 
   barWidget.setTooltip(tooltipRows(state, models))
 end

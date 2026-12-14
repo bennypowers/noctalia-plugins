@@ -11,7 +11,6 @@
   },
   "widget": {
     "idle": "llama-swap",
-    "idleModels": "idle",
     "error": "offline",
     "stale": "Warning",
     "none": "none",
@@ -37,6 +36,9 @@
     "noModels": "No models configured.",
     "load": "Load",
     "unload": "Unload",
+    "expand": "Show command",
+    "collapse": "Hide command",
+    "command": "Command",
     "unloadAll": "Unload all",
     "stats": "Activity totals",
     "requests": "Requests",

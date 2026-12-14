@@ -1,7 +1,9 @@
 --!nonstrict
 -- Stats and control panel for llama-swap:
---   - profile dropdown (activates llama-swap routing profiles)
---   - model list with load / unload controls and unload-all
+--   - profile section: active profile name plus a dropdown (activates
+--     llama-swap routing profiles)
+--   - model list in a card with load / unload controls, unload-all, and its
+--     own scroll area
 --   - aggregate activity totals
 --   - version, URL and last-update info
 --
@@ -17,6 +19,8 @@ local state = nil
 local open = false
 local busy = false
 local actionError = nil
+-- Model ids whose row is expanded to show the full launch command.
+local expandedIds = {}
 -- Forward declaration: dispatch() re-renders on click and is defined before
 -- render() below.
 local render
@@ -38,6 +42,11 @@ local function dispatch(kind, name)
   busy = true
   actionError = nil
   noctalia.state.set(ACTION_STATE, { kind = kind, name = name, ts = noctalia.nowMs() })
+  render()
+end
+
+local function toggleExpanded(id)
+  expandedIds[id] = not expandedIds[id]
   render()
 end
 
@@ -69,8 +78,23 @@ local function profileRow(profiles)
     end
   end
 
-  local children = {
+  -- The active profile name rides along in the section header so it reads
+  -- at a glance, without opening the dropdown.
+  local headerChildren = {
     ui.label({ text = noctalia.tr("panel.profiles"), fontSize = 12 }),
+  }
+  if profiles.active ~= nil then
+    headerChildren[#headerChildren + 1] = ui.label({
+      text = profiles.active,
+      fontSize = 12,
+      fontWeight = "bold",
+      color = "primary",
+      maxLines = 1,
+    })
+  end
+
+  local children = {
+    ui.row({ justify = "space_between", align = "center" }, headerChildren),
     ui.select({
       key = "profile-select",
       options = options,
@@ -109,19 +133,19 @@ local function modelRow(model, index)
   if model.name ~= "" and model.id ~= model.name then
     label = label .. " · " .. model.id
   end
+  local isOpen = expandedIds[model.id] == true
+  -- The launch command is never previewed here: it lives only in the
+  -- expanded detail block below the row.
   local sub = {}
   if model.description ~= "" then
     table.insert(sub, model.description)
-  end
-  if model.cmd ~= "" then
-    table.insert(sub, model.cmd)
   end
 
   local actionButton
   if model.state == "stopped" then
     actionButton = ui.button({
       key = "model-load-" .. index,
-      glyph = "play",
+      glyph = "upload",
       variant = "ghost",
       enabled = not busy,
       tooltip = noctalia.tr("panel.load"),
@@ -132,8 +156,7 @@ local function modelRow(model, index)
   else
     actionButton = ui.button({
       key = "model-unload-" .. index,
-      glyph = "square",
-      variant = "ghost",
+      glyph = "skull",
       enabled = not busy,
       tooltip = noctalia.tr("panel.unload"),
       onClick = function()
@@ -142,25 +165,56 @@ local function modelRow(model, index)
     })
   end
 
-  return ui.row({
+  local textChildren = {
+    ui.label({ text = label, fontSize = 13, fontWeight = "bold", maxLines = 1 }),
+  }
+  if #sub > 0 then
+    textChildren[#textChildren + 1] = ui.label({
+      text = table.concat(sub, " — "),
+      fontSize = 11,
+      maxLines = 1,
+    })
+  end
+
+  local rowChildren = {
+    ui.glyph({ name = "circle", size = 10, color = stateColor(model.state) }),
+    ui.column({ flexGrow = 1, gap = 2 }, textChildren),
+    ui.label({ text = model.state, fontSize = 12, color = stateColor(model.state) }),
+  }
+  if model.cmd ~= "" then
+    rowChildren[#rowChildren + 1] = ui.button({
+      key = "model-expand-" .. index,
+      glyph = isOpen and "chevron-up" or "chevron-down",
+      variant = "ghost",
+      tooltip = isOpen and noctalia.tr("panel.collapse") or noctalia.tr("panel.expand"),
+      onClick = function()
+        toggleExpanded(model.id)
+      end,
+    })
+  end
+  rowChildren[#rowChildren + 1] = actionButton
+
+  local row = ui.row({
     key = "model-" .. index,
     gap = 10,
     padding = 8,
-    fill = "surface_container",
+    fill = "surface/0.25",
     radius = 8,
     align = "center",
-  }, {
-    ui.glyph({ name = "circle", size = 10, color = stateColor(model.state) }),
-    ui.column({ flexGrow = 1, gap = 2 }, {
-      ui.label({ text = label, fontSize = 13, fontWeight = "bold", maxLines = 1 }),
-      ui.label({
-        text = table.concat(sub, " — "),
-        fontSize = 11,
-        maxLines = 1,
-      }),
+  }, rowChildren)
+
+  if not isOpen or model.cmd == "" then
+    return row
+  end
+
+  -- Expanded detail: the launch command wraps over as many lines as it
+  -- needs (no maxLines, so no ellipsis).
+  return ui.column({ gap = 6 }, {
+    row,
+    ui.column({ gap = 2, padding = 8, fill = "surface/0.25", radius = 8 }, {
+      ui.label({ text = noctalia.tr("panel.command"), fontSize = 11, color = "tertiary" }),
+      ui.label({ text = model.cmd, fontSize = 11 }),
     }),
-    ui.label({ text = model.state, fontSize = 12, color = stateColor(model.state) }),
-    actionButton,
   })
 end
 
@@ -181,19 +235,32 @@ local function modelSection(models)
     })
   end
 
-  -- No inner scroll: the whole panel body scrolls as one column (see
-  -- render), so the model rows just stack inline.
-  local rows = {
-    ui.row({ justify = "space_between", align = "center" }, header),
-  }
+  local list = {}
   if #models == 0 then
-    rows[#rows + 1] = ui.label({ text = noctalia.tr("panel.noModels"), maxLines = 2 })
+    list[#list + 1] = ui.label({ text = noctalia.tr("panel.noModels"), maxLines = 2 })
   else
     for index, model in ipairs(models) do
-      rows[#rows + 1] = modelRow(model, index)
+      list[#list + 1] = modelRow(model, index)
     end
   end
-  return rows
+
+  -- The scroll area doubles as the card: it must stay a direct child of the
+  -- root column with flexGrow = 1 so the host constrains it and the list
+  -- scrolls instead of overflowing the panel (a card wrapping a nested
+  -- scroll grows with its content and spills past the panel bottom).
+  local card = ui.scroll({
+    key = "models-card",
+    flexGrow = 1,
+    gap = 6,
+    padding = 12,
+    fill = "surface_container",
+    radius = 12,
+  }, list)
+
+  return {
+    ui.row({ justify = "space_between", align = "center" }, header),
+    card,
+  }
 end
 
 -- ── Stats section ──────────────────────────────────────────────────────────
@@ -299,15 +366,20 @@ render = function()
     ui.button({ glyph = "refresh", variant = "ghost", onClick = "refresh" }),
   })
 
-  -- Everything below the header lives in one scroll: the panel height is
-  -- fixed in the manifest, so a long model list must not clip the sections
-  -- around it.
+  -- Compact sections above the model card: server info, banners, profile
+  -- and stats stay fixed; only the model list scrolls, inside its card.
   local body = {}
 
   local subParts = { state.url or "" }
   if state.version ~= nil then
     table.insert(subParts, state.version)
   end
+  if state.updatedAtMs ~= nil then
+    table.insert(subParts, noctalia.tr("panel.updated", {
+      time = noctalia.formatTime("{:%H:%M:%S}", math.floor(state.updatedAtMs / 1000)),
+    }))
+  end
+
   table.insert(body, ui.label({
     text = table.concat(subParts, " · "),
     fontSize = 12,
@@ -334,23 +406,22 @@ render = function()
     end
   end
 
+  local sections = { header }
+  for _, child in ipairs(body) do
+    sections[#sections + 1] = child
+  end
+
+  -- The model card (a styled scroll) takes the remaining panel space and
+  -- scrolls internally; it must be a direct child of the root column.
   for _, child in ipairs(modelSection(models)) do
-    table.insert(body, child)
+    sections[#sections + 1] = child
   end
 
-  if state.updatedAtMs ~= nil then
-    table.insert(body, ui.label({
-      text = noctalia.tr("panel.updated", {
-        time = noctalia.formatTime("{:%H:%M:%S}", math.floor(state.updatedAtMs / 1000)),
-      }),
-      fontSize = 11,
-    }))
-  end
-
-  panel.render(ui.column({ gap = 10, padding = 12 }, {
-    header,
-    ui.scroll({ flexGrow = 1, gap = 10 }, body),
-  }))
+  -- The root column gets an explicit height (panel height minus its
+  -- padding) so the host lays it out at a known extent; the flexGrow scroll
+  -- below then claims the remaining space instead of growing to its content
+  -- and spilling past the panel bottom.
+  panel.render(ui.column({ gap = 10, padding = 12, height = 776 }, sections))
 end
 
 -- ── Entry callbacks ────────────────────────────────────────────────────────

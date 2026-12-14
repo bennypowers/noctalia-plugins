@@ -1,11 +1,11 @@
 id           = "bennypowers/llama-swap"
 name         = "Llama Swap"
-version      = "2.0.0"
+version      = "2.1.0"
 plugin_api   = 15
 author       = "bennypowers"
 license      = "GPL-3.0"
 icon         = "brain"
-description  = "Switch llama-swap profiles and manage models from the bar, with stats and a control panel"
+description  = "Icon-only bar widget with a control panel: switch llama-swap profiles, load and unload models, and watch stats"
 tags         = ["ai", "llm", "llama", "monitor"]
 
 [[setting]]
@@ -36,6 +36,6 @@ entry = "widget.luau"
 [[panel]]
 id        = "stats"
 entry     = "panel.luau"
-width     = 440
+width     = 540
 height    = 800
 placement = "attached"

@@ -7,22 +7,25 @@ an eye on status and token activity.
 
 ## Widget
 
-The bar shows the **active llama-swap profile** — the routing profile that
-decides which model your API aliases point at right now. When no profile is
-active it falls back to the served model's name, then the loaded-model count.
+The bar shows an **icon only**: a brain when llama-swap is reachable, an
+alert triangle when it is not. The **active profile** and the **loaded
+models** appear in the widget's tooltip; both are also visible in the panel.
 
 - **Left click** — open the control panel
 - **Right click** — plugin settings
 
 ## Panel
 
-- **Profile dropdown** — activate any configured llama-swap profile, or *None*
-  to deactivate profile routing. The active profile's description is shown
-  below the dropdown.
-- **Models** — every configured model with its live state (ready / starting /
-  stopping / stopped), description, and launch command. Each row has a load
-  (▶) or unload (■) button; a *Unload all* button appears when anything is
-  loaded.
+- **Profile** — the active profile's name is shown next to the section
+  header; the dropdown activates any configured llama-swap profile, or
+  *None* to deactivate profile routing. The active profile's description is
+  shown below the dropdown.
+- **Models** — a card with its own scroll area holding every configured
+  model with its live state (ready / starting / stopping / stopped) and
+  description. Each row has a load (⬆) or evict (☠) button; a *Unload all*
+  button appears when anything is loaded. Rows with a launch command carry a
+  chevron that expands the row to show the full command over as many lines as
+  it needs.
 - **Activity totals** — requests and input / output / cache token counts
   (newer llama-swap builds).
 - Version, server URL, and last-update time; a stale banner with retry when
